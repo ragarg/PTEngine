@@ -2,11 +2,18 @@ import type Mesh from "./MeshData";
 import type { Vertex } from "./MeshData";
 import { vec3 } from "gl-matrix";
 
+const BINS = 8;
+
 export interface Triangle{
     v0: Vertex,
     v1: Vertex,
     v2: Vertex,
     centroid: vec3
+}
+
+export interface Bin{
+    bounds: AABB,
+    triCount: number,
 }
 
 export class AABB {
@@ -111,34 +118,84 @@ export default class BVH {
         return cost > 0 ? cost : Infinity;
     }
 
-    split(node: BVHNode): {axis: number, splitPos: number, bestCost: number} {
-        let bestAxis = -1;
-        let bestPos = 0, bestCost = Infinity;
-        for(let axis = 0; axis < 3; axis++) {
-            for(let i = 0; i < node.triangleCount; i++) {
-                const tri = getTriangle(this.mesh, this.trianglesInds[node.firstTriangleInd + i])
-                const candidatePos = tri.centroid[axis];
-                const cost = this.evaluateSAH(node, axis, candidatePos );
+    findBestSplitPlane(node: BVHNode): {bestCost: number, axis: number, splitPos: number } {
+        let bestCost = Infinity;
+        let axis = 0, splitPos = 0;
+        for (let a = 0; a < 3; a++) {
+            let boundsMin = Infinity
+            let boundsMax = -Infinity;
+            for (let i = 0; i < node.triangleCount; i++)
+            {
+                const tri = getTriangle(this.mesh, this.trianglesInds[node.firstTriangleInd + i]);
+                boundsMin = Math.min(boundsMin, tri.centroid[a]);
+                boundsMax = Math.max(boundsMax, tri.centroid[a]);
+            }
+            if (boundsMin == boundsMax) continue;
+
+            const bins: Bin[] = [];
+            for (let i = 0; i < BINS; i++) {
+                bins.push({ bounds: new AABB(), triCount: 0 });
+            }
+
+            let scale = BINS / (boundsMax - boundsMin);
+
+            for (let i = 0; i < node.triangleCount; i++)
+            {
+                const tri = getTriangle(this.mesh, this.trianglesInds[node.firstTriangleInd + i]);
+                const binIndex = Math.min(BINS - 1, Math.floor((tri.centroid[a] - boundsMin) * scale));
+                bins[binIndex].triCount++;
+                bins[binIndex].bounds.grow(tri.v0.position);
+                bins[binIndex].bounds.grow(tri.v1.position);
+                bins[binIndex].bounds.grow(tri.v2.position);
+            }
+
+            const leftArea = [], rightArea = [];
+            const leftCounts = [], rightCounts = [];
+            const leftBounds = new AABB();
+            const rightBounds = new AABB();
+            let leftSum = 0;
+            let rightSum = 0;
+
+            for(let i = 0; i < BINS - 1; i++) {
+                leftSum += bins[i].triCount;
+                leftCounts[i] = leftSum;
+                leftBounds.grow(bins[i].bounds.min);
+                leftBounds.grow(bins[i].bounds.max);
+                leftArea[i] = leftBounds.area();
+                rightSum += bins[BINS - 1 - i].triCount;
+                rightCounts[BINS - 2 - i] = rightSum;
+                rightBounds.grow(bins[BINS - 1 - i].bounds.min);
+                rightBounds.grow(bins[BINS - 1 - i].bounds.max);
+                rightArea[BINS - 2 - i] = rightBounds.area();
+            }
+
+            scale = (boundsMax - boundsMin) / BINS;
+
+            for (let i = 0; i < BINS - 1; i++) {
+                const cost = leftCounts[i] * leftArea[i] + rightCounts[i] * rightArea[i];
+
                 if (cost < bestCost) {
-                    bestPos = candidatePos;
-                    bestAxis = axis;
                     bestCost = cost;
+                    axis = a;
+                    splitPos = boundsMin + scale * (i + 1);
                 }
             }
         }
+        return  { bestCost, axis, splitPos };
+    }
 
-        return { axis : bestAxis, splitPos: bestPos, bestCost };
+    calculateNodeCost(node: BVHNode): number {
+        const area = node.boundingBox.area();
+        return node.triangleCount * area;
     }
 
     subdivide(nodeInd: number): void {
         const node = this.BVHNodes[nodeInd];
 
-        const parentArea = node.boundingBox.area();
-        const parentCost = node.triangleCount * parentArea;
+        const { axis, splitPos, bestCost } = this.findBestSplitPlane(node);
 
-        const { axis, splitPos, bestCost } = this.split(node);
-
-        if (bestCost >= parentCost ) return;
+        const nosplitCost = this.calculateNodeCost(node);
+        if (bestCost >= nosplitCost ) return;
 
         let i = node.firstTriangleInd;
         let j = i + node.triangleCount - 1;

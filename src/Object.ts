@@ -5,7 +5,7 @@ import { Sphere } from "./primitives/Sphere";
 import { Plane } from "./primitives/Plane";
 import { mat4, quat, vec3 } from "gl-matrix";
 
-type Primitive =
+export type Primitive =
     | Plane
     | Sphere
     | Mesh;
@@ -15,18 +15,6 @@ export const TYPE_PLANE = 1;
 export const TYPE_MESH = 2;
 
 const TypeNames = ["Sphere", "Plane", "Mesh"];
-
-export interface ObjectData {
-    id: number;
-    translation: vec3;
-    scale: vec3;
-    primitiveType: number;
-    name: string;
-    UUID: UUID
-    materialName: string;
-    materialUUID: UUID;
-    materialIndex: number;
-}
 
 export class Object {
     public primitiveType: number;
@@ -58,6 +46,13 @@ export class Object {
         this.name = opts.name ?? TypeNames[this.primitiveType];
 
         this.UUID = crypto.randomUUID();
+    }
+
+    public getTransform() {
+        return {
+            translation: this.translation,
+            scale: this.scale
+        }
     }
 
     public setTranslation(translation: vec3) {

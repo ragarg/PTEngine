@@ -55,8 +55,8 @@ AABB_min_x
 #include "common/material.wgsl"
 #include "common/integrator.wgsl"
 
-const DOF_FOCUS_DISTANCE: f32 = 5.0;
-const DOF_APERTURE_RADIUS: f32 = 0.2;
+const DOF_FOCUS_DISTANCE: f32 = 0.1;
+const DOF_APERTURE_RADIUS: f32 = 0.0;
 
 @compute @workgroup_size(16, 8)
 

@@ -2,7 +2,7 @@ import { type UUID } from "crypto";
 import Camera from "./Camera";
 import { DEFAUT_MATERIAL, Material } from "./Material";
 import { createPlane, createSphere, Object } from "./Object";
-// import { loadModel } from "./Parser";
+import { loadModel } from "./Parser";
 import { vec3 } from "gl-matrix";
 import type Mesh from "./MeshData";
 import type Image from "./Image";
@@ -49,6 +49,13 @@ export class Scene {
             return;
         this.actualCamera.position = position;
         this.actualCamera.direction = direction;
+    }
+
+    getObjectByUUID(UUID: UUID) {
+        return this.objects.find(obj => obj.UUID === UUID);
+    }
+    getMaterialByUUID(UUID: UUID) {
+        return this.materials.find(mat => mat.UUID === UUID);
     }
 }
 
@@ -143,9 +150,9 @@ export function createDefaultScene() : Scene{
     // scene.addObject(mesh2);
 
     
+    loadModel(scene, 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Duck/glTF-Binary/Duck.glb');
     // loadModel(scene, 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Duck/glTF-Binary/Duck.glb');
-    // loadModel(scene, 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Duck/glTF-Binary/Duck.glb');
-    // loadModel(scene, 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DiffuseTransmissionPlant/glTF-Binary/DiffuseTransmissionPlant.glb');
+    loadModel(scene, 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/DiffuseTransmissionPlant/glTF-Binary/DiffuseTransmissionPlant.glb');
     // loadModel(scene, 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/BoxTextured/glTF/BoxTextured.gltf');
     return scene;
 }

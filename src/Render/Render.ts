@@ -221,7 +221,7 @@ export default class Render {
             }
         }
 
-        this.pbrTextures.albedo.clear();
+        this.pbrTextures.albedo.resize(this.device, scene.images.length);
         scene.images.forEach((img: Image) => {
             (this.pbrTextures as PBRTextures ).albedo.add(this.device as GPUDevice, img);
         });
