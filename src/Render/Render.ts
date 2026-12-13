@@ -7,6 +7,7 @@ import type { UUID } from 'crypto';
 import RenderEntity, { createPTRenderEntity } from './RenderEntity';
 import { TextureArrayWrapper } from './Texture';
 import type Image from '../Image';
+import type { Material } from '../Material';
 
 export interface SceneData {
     objectsBuffer: GPUBuffer;
@@ -22,6 +23,7 @@ export interface SceneData {
 
 export interface PBRTextures {
     albedo: TextureArrayWrapper;
+    normal: TextureArrayWrapper;
 }
 
 export default class Render {
@@ -47,8 +49,6 @@ export default class Render {
 
     renderEntities: Map<UUID, RenderEntity> = new Map();
 
-    constructor() {
-    }
 
     async init(width: number, height: number, _canvas: OffscreenCanvas) {
         await this._initGPU(width, height, _canvas);
@@ -189,6 +189,28 @@ export default class Render {
         this.currentRenderMode = mode === 1 ? 1 : 0;
     }
 
+    updateTextures(scene: Scene, imagesMap: Map<UUID, number> ) {
+        if (!this.device || !this.outputTexture || !this.frameBuffer || !this.accumBuffer) {
+            throw Error("device is not initialized")
+        }
+
+        if (!this.pbrTextures) {
+            this.pbrTextures = {
+                albedo: new TextureArrayWrapper(this.device, 1024, 1024),
+                normal: new TextureArrayWrapper(this.device, 512, 512),
+            }
+        }
+
+        this.pbrTextures.albedo.resize(this.device, scene.images.length);
+
+        scene.materials.forEach((mat: Material) => {
+            if (mat.albedoImage) {
+                const index = imagesMap.get(mat.albedoImage.UUID) as number;
+                (this.pbrTextures as PBRTextures ).albedo.add(this.device as GPUDevice, mat.albedoImage, index);
+            }
+        });
+    }
+
     updateScene(scene: Scene, deep?: boolean) {
         if (!this.device || !this.outputTexture || !this.frameBuffer || !this.accumBuffer) {
             throw Error("device is not initialized")
@@ -214,17 +236,8 @@ export default class Render {
         if (sceneData.bvh.byteLength > 0) {
             this.device.queue.writeBuffer(this.sceneBuffers.bvhBuffer, 0, sceneData.bvh);
         }
-        
-        if (!this.pbrTextures) {
-            this.pbrTextures = {
-                albedo: new TextureArrayWrapper(this.device, 512, 512)
-            }
-        }
 
-        this.pbrTextures.albedo.resize(this.device, scene.images.length);
-        scene.images.forEach((img: Image) => {
-            (this.pbrTextures as PBRTextures ).albedo.add(this.device as GPUDevice, img);
-        });
+        this.updateTextures(scene, sceneData.imagesMap);
 
         let renderEntity = this.renderEntities.get(scene.uuid);
         if (!renderEntity || deep) {

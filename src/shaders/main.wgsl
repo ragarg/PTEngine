@@ -109,7 +109,7 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     if (frame.render_mode == 0u) {
         sample += albedo(ray);
     } else {
-        sample += tracePath(ray, 6, &rng);
+        sample += tracePath(ray, 4, &rng);
     }
 
     var avg = vec3f(0.0);

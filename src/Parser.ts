@@ -403,10 +403,10 @@ function readMaterial(
   const m = asset.gltf.materials![matIdx];
   const pbr = m.pbrMetallicRoughness ?? {};
 
-  const albedo = (pbr.baseColorFactor ?? [1, 1, 1, 1]) as [number, number, number, number];
+  const albedo = new Float32Array(pbr.baseColorFactor ?? [1, 1, 1, 1]);
   const metallic = pbr.metallicFactor ?? 1;
   const roughness = pbr.roughnessFactor ?? 1;
-  const emissive = (m.emissiveFactor ?? [0, 0, 0]) as [number, number, number];
+  const emissive = new Float32Array(m.emissiveFactor ?? [0, 0, 0]);
 
   const albedoImage = pbr?.baseColorTexture ? textures[pbr.baseColorTexture.index] : null;
   // extensions

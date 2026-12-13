@@ -1,8 +1,3 @@
-
-// export class Texture() {
-//     texture;
-// }
-
 import type Image from "../Image";
 
 export class TextureArrayWrapper {
@@ -25,7 +20,6 @@ export class TextureArrayWrapper {
 
     public resize(device: GPUDevice, newSize: number) {
         this.size = newSize < 1 ? 1 : newSize;
-        this._lastIndex = 0;
         this.texture = device.createTexture({
             size: [this.width, this.height, this.size],
             format: 'rgba8unorm',
@@ -34,15 +28,12 @@ export class TextureArrayWrapper {
         });
     }
 
-    public add(device: GPUDevice, image: Image) {
+    public add(device: GPUDevice, image: Image, index: number) {
         device.queue.writeTexture(
-            { texture:this.texture, origin: [0, 0, this._lastIndex] },
+            { texture:this.texture, origin: [0, 0, index] },
             image.imageData.data,
             { bytesPerRow: this.width * 4, rowsPerImage: this.height },
             [this.width, this.height, 1],
         );
-        this._lastIndex++;
     }
-
-    private _lastIndex: number = 0;
 }

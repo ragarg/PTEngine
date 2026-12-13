@@ -9,6 +9,7 @@ import { TYPE_SPHERE, TYPE_PLANE, type Object, TYPE_MESH } from "./Object";
 import type { Plane } from "./primitives/Plane";
 import type { Sphere } from "./primitives/Sphere";
 import { Scene, type EmissiveObjectRef } from "./Scene";
+import type { UUID } from "crypto";
 
 export const OBJECT_STRIDE_BYTES = 144;
 export const OBJECT_STRIDE_F32 = 36; // 144 / 4
@@ -52,6 +53,7 @@ export interface GpuSceneData {
     vertices: ArrayBuffer;
     indices: ArrayBuffer;
     bvh: ArrayBuffer;
+    imagesMap: Map<UUID, number>;
 }
 
 export type GpuData = 
@@ -284,7 +286,7 @@ export function scenePack(scene: Scene) : GpuSceneData{
         p[3] = material.roughnessY;
 
         const t = slot.textures;
-        t[0] = material.albedoImage ? imagesMap.get(material.albedoImage.UUID) ?? 0 : 0;
+        t[0] = material.albedoImage ? (imagesMap.get(material.albedoImage.UUID) as number) + 1 : 0;
     }
 
     function packMaterials(materials: Material[]): ArrayBuffer {
@@ -307,7 +309,14 @@ export function scenePack(scene: Scene) : GpuSceneData{
     }
 
     const materialMap = new Map(scene.materials.map((item, i) => [item.UUID, i]));
-    const imagesMap = new Map(scene.images.map((item, i) => [item.UUID, i + 1]));
+    const imagesMap: Map<UUID, number> = new Map;
+
+    let albedoCounter = 0;
+    scene.materials.forEach((mat: Material) => {
+        if (mat.albedoImage) {
+            imagesMap.set(mat.albedoImage.UUID, albedoCounter++);
+        }
+    });
 
     const { objects, primitives, vertices, indices, bvh } = packObjects(scene.objects);
 
@@ -332,6 +341,7 @@ export function scenePack(scene: Scene) : GpuSceneData{
         cameraData,
         vertices,
         indices,
-        bvh
+        bvh,
+        imagesMap
     };
 }
